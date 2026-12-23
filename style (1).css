@@ -1,8 +1,0 @@
-/* Thème sombre — même structure, variables différentes. */
-@import url("../default/style.css");
-:root{
-  --bg:#0f172a; --surface:#1e293b; --text:#e2e8f0; --muted:#94a3b8;
-  --accent:#38bdf8; --accent-text:#082f49; --border:#334155;
-}
-.search input{background:var(--bg);color:var(--text)}
-.flash{background:#14532d} .flash-error{background:#7f1d1d}
