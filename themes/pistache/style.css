@@ -1,0 +1,31 @@
+/* Thème Pistache — vert pistache, crème de coquille, coins bien ronds. */
+@import url("../default/style.css");
+:root{
+  --bg:#f7f3e8; --surface:#fffdf6; --text:#2f3a1e; --muted:#7c8464;
+  --accent:#6b8e2e; --accent-text:#ffffff; --border:#e3ddc8;
+  --radius:18px;
+}
+.site-header{
+  background:linear-gradient(180deg,#eef3dc 0%,var(--surface) 100%);
+  border-bottom:3px solid #b7cc8a;
+}
+.site-title{color:#4c6b1c;letter-spacing:.02em}
+.site-subtitle{color:#8a9468}
+.site-nav a{color:#5c7a26}
+.site-nav a:hover{color:#3f5a14}
+.search input{border-color:#cfd8ae;background:#ffffff}
+.search input:focus{outline:2px solid #b7cc8a;border-color:#93b84f}
+.card{
+  border-color:var(--border);
+  box-shadow:0 2px 10px rgba(107,142,46,.10);
+}
+.card h1,.card h2{color:#3f5a14}
+.meta{color:var(--muted)}
+.content blockquote{
+  border-left:4px solid #b7cc8a;margin-left:0;padding-left:1rem;color:#55663a;
+}
+.content pre{background:#2f3a1e;color:#eef3dc}
+.flash{background:#e4efc9}
+.flash-error{background:#f6d9d4}
+.site-footer{color:#8a9468}
+::selection{background:#d9e8b4}

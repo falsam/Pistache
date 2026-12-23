@@ -1,0 +1,9 @@
+{
+  "site_title": "Pistache",
+  "site_subtitle": "",
+  "theme": "pistache",
+  "default_lang": "fr",
+  "per_page": 10,
+  "max_upload_mb": 20,
+  "footer_text": ""
+}

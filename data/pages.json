@@ -1,0 +1,14 @@
+[
+  {
+    "id": "seed-qui",
+    "title": "Qui suis-je ?",
+    "slug": "qui-suis-je",
+    "type": "html",
+    "file": "qui-suis-je.html",
+    "in_menu": true,
+    "order": 1,
+    "updated_at": "2026-12-22T17:00:00+01:00",
+    "in_feed": false,
+    "date": "2026-12-22T17:00:00+01:00"
+  }
+]

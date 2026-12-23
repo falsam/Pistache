@@ -1,0 +1,222 @@
+<?php
+declare(strict_types=1);
+
+/* Rendu HTML : mise en page publique (thème) et administration. */
+
+function theme_dir(): string
+{
+    $theme = preg_replace('/[^a-z0-9_-]/i', '', (string) config()['theme']);
+    $dir = ROOT . '/themes/' . $theme;
+    return is_dir($dir) ? $dir : ROOT . '/themes/default';
+}
+
+function theme_url(): string
+{
+    return base_url() . '/themes/' . basename(theme_dir());
+}
+
+function available_themes(): array
+{
+    $themes = [];
+    foreach (glob(ROOT . '/themes/*', GLOB_ONLYDIR) ?: [] as $d) {
+        if (is_file($d . '/style.css')) {
+            $themes[] = basename($d);
+        }
+    }
+    sort($themes);
+    return $themes ?: ['default'];
+}
+
+function menu_pages(): array
+{
+    $pages = load_json('pages', []);
+    $pages = array_filter($pages, fn($p) => !empty($p['in_menu']));
+    usort($pages, fn($a, $b) => ($a['order'] ?? 0) <=> ($b['order'] ?? 0));
+    return array_values($pages);
+}
+
+function lang_switcher(): string
+{
+    $html = '<span class="langs">';
+    foreach (available_langs() as $l) {
+        $active = $l === current_lang() ? ' class="active"' : '';
+        $html .= '<a' . $active . ' href="?lang=' . e($l) . '">' . e(strtoupper($l)) . '</a> ';
+    }
+    return $html . '</span>';
+}
+
+/**
+ * Page publique. Un thème peut fournir son propre layout.php recevant
+ * $title, $content ; sinon cette mise en page par défaut est utilisée,
+ * habillée par le style.css du thème (responsive, mobile d'abord).
+ */
+function render(string $title, string $content): void
+{
+    $layout = theme_dir() . '/layout.php';
+    if (is_file($layout)) {
+        include $layout;
+        return;
+    }
+    $cfg = config();
+    $flash = take_flash();
+    ?>
+<!DOCTYPE html>
+<html lang="<?= e(current_lang()) ?>">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title><?= e($title) ?> — <?= e($cfg['site_title']) ?></title>
+<link rel="stylesheet" href="<?= e(base_url()) ?>/assets/blog.css">
+<link rel="stylesheet" href="<?= e(theme_url()) ?>/style.css">
+</head>
+<body>
+<header class="site-header">
+  <a class="site-title" href="<?= e(url('')) ?>"><?= e($cfg['site_title']) ?></a>
+  <?php if ($cfg['site_subtitle'] !== ''): ?>
+  <p class="site-subtitle"><?= e($cfg['site_subtitle']) ?></p>
+  <?php endif; ?>
+  <nav class="site-nav">
+    <a href="<?= e(url('')) ?>"><?= e(t('home')) ?></a>
+    <?php foreach (menu_pages() as $p): ?>
+    <a href="<?= e(url('page/' . $p['slug'])) ?>"><?= e($p['title']) ?></a>
+    <?php endforeach; ?>
+    <?= lang_switcher() ?>
+  </nav>
+  <form class="search" action="<?= e(url('search')) ?>" method="get">
+    <input type="search" name="q" placeholder="<?= e(t('search_placeholder')) ?>"
+           value="<?= e($_GET['q'] ?? '') ?>" aria-label="<?= e(t('search')) ?>">
+    <button type="submit"><?= e(t('search')) ?></button>
+  </form>
+</header>
+<main class="container">
+<?php if ($flash): ?>
+  <p class="flash flash-<?= e($flash['type']) ?>"><?= e($flash['msg']) ?></p>
+<?php endif; ?>
+<?= $content ?>
+</main>
+<footer class="site-footer">
+<?php if (trim($cfg['footer_text'] ?? '') !== ''): ?>
+  <div class="footer-text"><?= str_replace(
+      ['{year}', '{site}'], [date('Y'), e($cfg['site_title'])], $cfg['footer_text']) ?></div>
+<?php else: ?>
+  <p><?= e($cfg['site_title']) ?> — <?= e(t('powered_by')) ?></p>
+<?php endif; ?>
+  <p><a href="<?= e(url('admin')) ?>"><?= e(t('admin')) ?></a></p>
+</footer>
+</body>
+</html>
+    <?php
+}
+
+function render_message(string $title, string $text): void
+{
+    render($title, '<article class="card"><h1>' . e($title) . '</h1><p>' . e($text) . '</p></article>');
+}
+
+function article_card(array $a): string
+{
+    $date = !empty($a['date']) ? date('d/m/Y', strtotime($a['date'])) : '';
+    $link = url($a['url'] ?? 'article/' . $a['slug']);
+    $meta = $date . (!empty($a['author_name']) ? ' · ' . $a['author_name'] : '');
+    // Image de couverture : la première image du contenu, affichée dans
+    // le flux (accueil et recherche), pas seulement dans l'article ouvert.
+    $cover = '';
+    if (preg_match('/<img\b[^>]*\bsrc=["\']([^"\']+)["\']/i', $a['content'] ?? '', $m)) {
+        $src = fix_upload_urls('src="' . e($m[1]) . '"');
+        $cover = '<p class="card-cover"><a href="' . e($link) . '"><img '
+            . $src . ' alt="' . e($a['title']) . '" loading="lazy"></a></p>';
+    }
+    if ($cover === '' && preg_match('/<video\b[^>]*\bsrc=["\']([^"\']+)["\']/i', $a['content'] ?? '', $m)) {
+        $cover = '<p class="card-cover"><video '
+            . fix_upload_urls('src="' . e($m[1]) . '"') . ' controls preload="metadata"></video></p>';
+    }
+    if ($cover === '' && preg_match('/<audio\b[^>]*\bsrc=["\']([^"\']+)["\']/i', $a['content'] ?? '', $m)) {
+        $cover = '<p class="card-audio"><audio '
+            . fix_upload_urls('src="' . e($m[1]) . '"') . ' controls preload="metadata"></audio></p>';
+    }
+    // L'extrait sans la légende de l'image de couverture.
+    $text = preg_replace('#<figcaption\b.*?</figcaption>#is', ' ', $a['content'] ?? '');
+    return '<article class="card article-card">'
+        . '<h2><a href="' . e($link) . '">' . e($a['title']) . '</a></h2>'
+        . '<p class="meta">' . e($meta) . '</p>'
+        . $cover
+        . '<p>' . e(excerpt($text)) . '</p>'
+        . '<p><a href="' . e($link) . '">' . e(t('read_more')) . ' →</a></p>'
+        . '</article>';
+}
+
+function pagination(int $page, int $pages, string $base): string
+{
+    if ($pages <= 1) {
+        return '';
+    }
+    $sep = str_contains($base, '?') ? '&' : '?';
+    $html = '<nav class="pagination">';
+    if ($page > 1) {
+        $html .= '<a href="' . e(url($base . $sep . 'p=' . ($page - 1))) . '">← ' . e(t('previous')) . '</a> ';
+    }
+    $html .= '<span>' . $page . ' / ' . $pages . '</span> ';
+    if ($page < $pages) {
+        $html .= '<a href="' . e(url($base . $sep . 'p=' . ($page + 1))) . '">' . e(t('next')) . ' →</a>';
+    }
+    return $html . '</nav>';
+}
+
+/* ---------- Administration ---------- */
+
+function render_admin(string $title, string $content): void
+{
+    $u = current_user();
+    $flash = take_flash();
+    $links = [];
+    if ($u) {
+        $links[] = ['admin', t('dashboard')];
+        $links[] = ['admin/articles', t('articles')];
+        if (can('media'))  $links[] = ['admin/media', t('media')];
+        if (can('pages'))  $links[] = ['admin/pages', t('pages')];
+        if (can('admin'))  $links[] = ['admin/users', t('users')];
+        if (can('admin'))  $links[] = ['admin/settings', t('settings')];
+        if (can('admin'))  $links[] = ['admin/backup', t('backup')];
+    }
+    ?>
+<!DOCTYPE html>
+<html lang="<?= e(current_lang()) ?>">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title><?= e($title) ?> — <?= e(t('admin')) ?></title>
+<link rel="stylesheet" href="<?= e(base_url()) ?>/assets/admin.css">
+</head>
+<body class="admin">
+<header class="admin-header">
+  <a href="<?= e(url('admin')) ?>"><strong><?= e(config()['site_title']) ?></strong> · <?= e(t('admin')) ?></a>
+  <span>
+    <?= lang_switcher() ?>
+    <a href="<?= e(url('')) ?>"><?= e(t('view_site')) ?></a>
+    <?php if ($u): ?>
+    · <?= e($u['name']) ?>
+    <form method="post" action="<?= e(url('admin/logout')) ?>" class="inline">
+      <?= csrf_field() ?><button type="submit"><?= e(t('logout')) ?></button>
+    </form>
+    <?php endif; ?>
+  </span>
+</header>
+<?php if ($links): ?>
+<nav class="admin-nav">
+  <?php foreach ($links as [$path, $label]): ?>
+  <a href="<?= e(url($path)) ?>"><?= e($label) ?></a>
+  <?php endforeach; ?>
+</nav>
+<?php endif; ?>
+<main class="container">
+<?php if ($flash): ?>
+  <p class="flash flash-<?= e($flash['type']) ?>"><?= e($flash['msg']) ?></p>
+<?php endif; ?>
+<h1><?= e($title) ?></h1>
+<?= $content ?>
+</main>
+<script src="<?= e(base_url()) ?>/assets/admin.js"></script>
+</body>
+</html>
+    <?php
+}
