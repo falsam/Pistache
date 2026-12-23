@@ -1,0 +1,13 @@
+# Pistache — réécriture d'URLs (Apache / LiteSpeed)
+# Sans mod_rewrite, le blog reste utilisable via index.php?route=...
+<IfModule mod_rewrite.c>
+RewriteEngine On
+
+# Fichiers et dossiers réels servis tels quels (thèmes, uploads, assets)
+RewriteCond %{REQUEST_FILENAME} -f [OR]
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteRule ^ - [L]
+
+# Tout le reste passe par le contrôleur
+RewriteRule ^(.*)$ index.php?route=$1 [QSA,L,E=PISTACHE_REWRITE:1]
+</IfModule>

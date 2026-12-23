@@ -7,23 +7,20 @@ Volontairement absent : flux RSS, commentaires, tags, catégories.
 
 ## Installation
 
-> Version 1.1 : `.htaccess` compatibles PHP-FPM (`php_flag` gardé par
-> `IfModule mod_php.c`, sinon erreur 500 sur `uploads/`), Apache 2.2/2.4
-> pour les dossiers interdits, et réécriture gardée par `mod_rewrite`.
-
 1. Déposez le contenu de ce dossier à la racine du site (là où se trouve
    l'actuel `index.html`, à retirer ou renommer).
 2. Droits d'écriture pour PHP sur : `data/`, `pages/`, `uploads/`
    (et leurs sous-dossiers).
 3. Ouvrez `https://votre-site.example/admin` **immédiatement après le
    transfert** : tant qu'aucun compte n'existe, le premier visiteur de
-   cette page crée le compte administrateur. Le premier écran crée le compte
-   administrateur (mot de passe de 10 caractères minimum).
+   cette page crée le compte administrateur (mot de passe de 10 caractères
+   minimum).
 4. C'est tout. Aucune base de données à créer.
 
 Prérequis : PHP 8.0+ (8.1 recommandé), Apache/LiteSpeed avec `mod_rewrite`
 pour les URLs propres. Sans réécriture, le blog fonctionne aussi en
-`index.php?route=article/mon-article`.
+`index.php?route=article/mon-article`. Les `.htaccess` fournis sont
+compatibles PHP-FPM et Apache 2.2/2.4.
 
 Test local :
 
@@ -34,9 +31,10 @@ php -S localhost:8000 router.php
 ## Ce que contient le blog
 
 - **Articles** : création, modification, suppression, brouillon/publié,
-  slug automatique, date, langue de l'article, pagination.
+  slug automatique, date, langue de l'article, pagination. La première
+  image du contenu devient l'image de couverture dans le flux.
 - **Recherche** plein texte (titre + contenu), insensible aux accents :
-  `/search?q=purebasic`.
+  `/search?q=developpement`.
 - **Multi-utilisateurs** avec autorisations par case à cocher :
   - `create` — édition : créer des articles
   - `edit` — modification : modifier ses articles
@@ -56,42 +54,44 @@ php -S localhost:8000 router.php
   à la position du curseur, avec la bonne URL. Envoi d'images, vidéos
   (MP4/WebM/MOV/M4V), fichiers musicaux (MP3/OGG/WAV/M4A/FLAC, lecteur
   audio) et documents (types vérifiés par extension et type MIME, nom de
-  fichier régénéré, pas d'exécution PHP dans `uploads/`), URL à copier
-  dans les articles. La taille max. affichée est la limite effective :
-  le réglage du blog, plafonné par `upload_max_filesize` et
-  `post_max_size` de PHP (à augmenter dans `php.ini` pour les grosses
-  vidéos, puis redémarrer Apache).
+  fichier régénéré, pas d'exécution PHP dans `uploads/`). La taille max.
+  affichée est la limite effective : le réglage du blog, plafonné par
+  `upload_max_filesize` et `post_max_size` de PHP (à augmenter dans
+  `php.ini` pour les grosses vidéos, puis redémarrer Apache).
 - **Langues** : interface en français et anglais (`lang/fr.json`,
-  `lang/en.json`). Ajouter une langue = déposer un fichier `lang/<code>.json`
-  de plus ; le sélecteur FR/EN du site la proposera automatiquement.
+  `lang/en.json`). Ajouter une langue = déposer un fichier
+  `lang/<code>.json` de plus ; le sélecteur du site la proposera
+  automatiquement.
 - **Thèmes** : un dossier par thème dans `themes/` avec un `style.css`
   (responsive, mobile d'abord — smartphones et tablettes). Trois thèmes
-  fournis : `pistache` (vert pistache et crème, par défaut), `default` et `sombre`. Un thème peut aussi fournir un
-  `layout.php` pour changer complètement la mise en page.
+  fournis : `pistache` (vert pistache et crème, par défaut), `default` et
+  `sombre`. Un thème peut aussi fournir un `layout.php` pour changer
+  complètement la mise en page.
 - **Réécriture d'URLs** : `/article/<slug>`, `/page/<slug>`, `/search`,
   `/admin/...` (voir `.htaccess`).
+- **Pied de page** modifiable dans **Réglages** (HTML accepté, `{year}` et
+  `{site}` sont remplacés automatiquement ; vide = pied de page par défaut).
 
 ## Structure
 
 ```
 index.php          contrôleur (routes publiques et /admin)
+router.php         routeur pour le serveur intégré de PHP
 .htaccess          réécriture d'URLs
 app/core.php       JSON, utilisateurs, autorisations, recherche, i18n
 app/views.php      mise en page publique et administration
 app/admin.php      écrans d'administration
+app/backup.php     sauvegarde et restauration ZIP
 data/              config.json, articles.json, pages.json,
                    users.json, media.json   (protégé par .htaccess)
 lang/              fr.json, en.json
+themes/pistache/   style.css (thème par défaut)
 themes/default/    style.css
 themes/sombre/     style.css
 pages/             pages statiques .html / .php
 uploads/           images/ videos/ audio/ documents/
 assets/            admin.css, admin.js, blog.css (règles structurelles, hors thèmes)
 ```
-
-Le pied de page est modifiable dans **Réglages** (HTML accepté,
-`{year}` et `{site}` sont remplacés automatiquement ; vide = pied de
-page par défaut).
 
 ## Sauvegarde et restauration
 
@@ -114,8 +114,11 @@ Dans l'administration, onglet **Sauvegarde** (administrateurs uniquement) :
 
 ## Sécurité
 
+Voir `SECURITY.md` et le rapport `AUDIT-SECURITE.md`. En résumé :
+
 - Mots de passe hachés (`password_hash`), sessions `httponly`/`SameSite`,
-  jeton CSRF sur tous les formulaires, frein anti-force-brute à la connexion.
+  jeton CSRF sur tous les formulaires, frein anti-force-brute côté serveur
+  à la connexion.
 - HTML des articles nettoyé pour les non-administrateurs (pas de script,
   pas d'attributs `on*`, pas de liens `javascript:`).
 - `data/`, `app/`, `lang/`, `pages/` interdits d'accès web direct (Apache).
@@ -126,20 +129,16 @@ Dans l'administration, onglet **Sauvegarde** (administrateurs uniquement) :
   location / { try_files $uri $uri/ /index.php?route=$uri&$args; }
   ```
 
-- Sauvegarde = copier le dossier. Restauration = le recopier.
+- Ne restaurez que des sauvegardes dont vous êtes sûr de la provenance
+  (une archive peut contenir des pages PHP et des thèmes, comme le permet
+  l'éditeur à un administrateur), servez le blog en HTTPS, et gardez PHP
+  à jour.
 
 ## Contenu de départ
 
-Les deux articles (EasySprite.js, PureBasic) et la page « Qui suis-je ? »
-sont des exemples à remplacer par votre contenu.
-
-
-## Sécurité
-
-Voir `SECURITY.md`. En résumé : ne restaurez que des sauvegardes dont
-vous êtes sûr de la provenance (une archive peut contenir des pages PHP
-et des thèmes, comme le permet l'éditeur à un administrateur), servez le
-blog en HTTPS, et gardez PHP à jour.
+Une installation neuve contient deux articles de bienvenue (« Bienvenue
+sur Pistache » et « Welcome to Pistache ») et une page « Qui suis-je ? »
+générique : des exemples à remplacer par votre contenu.
 
 ## Licence
 

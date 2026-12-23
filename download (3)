@@ -1,0 +1,4 @@
+# Fichiers generes en fonctionnement, jamais versionnes
+data/login-throttle.json
+*.tmp
+*.avant-restauration-*
