@@ -8,3 +8,11 @@
 .card-audio audio,.content audio{width:100%}
 .content img,.content video{max-width:100%;height:auto;border-radius:8px}
 .content video{width:100%}
+
+/* Texte des articles et pages justifie a droite et a gauche.
+   Les listes, titres, code, tableaux et legendes restent alignes
+   a gauche : la justification y creerait de grands blancs. */
+.content,.content p,.article-card > p{text-align:justify;hyphens:auto}
+.content h1,.content h2,.content h3,.content h4,
+.content ul,.content ol,.content pre,.content table,
+.content figcaption{text-align:left;hyphens:none}

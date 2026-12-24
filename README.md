@@ -63,9 +63,10 @@ php -S localhost:8000 router.php
   `lang/<code>.json` de plus ; le sélecteur du site la proposera
   automatiquement.
 - **Thèmes** : un dossier par thème dans `themes/` avec un `style.css`
-  (responsive, mobile d'abord — smartphones et tablettes). Trois thèmes
-  fournis : `pistache` (vert pistache et crème, par défaut), `default` et
-  `sombre`. Un thème peut aussi fournir un `layout.php` pour changer
+  (responsive, mobile d'abord — smartphones et tablettes). Quatre thèmes
+  fournis : `pistache` (vert pistache et crème, par défaut), `grille`
+  (articles en cartes côte à côte, premier article à la une), `default`
+  et `sombre`. Un thème peut aussi fournir un `layout.php` pour changer
   complètement la mise en page.
 - **Réécriture d'URLs** : `/article/<slug>`, `/page/<slug>`, `/search`,
   `/admin/...` (voir `.htaccess`).

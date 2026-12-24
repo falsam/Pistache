@@ -52,10 +52,9 @@ switch ($seg[0] ?? '') {
     case 'search':
         $q = trim($_GET['q'] ?? '');
         $results = $q === '' ? [] : search_articles($q);
-        $html = '<h1>' . e(t('search')) . '</h1>'
-            . '<form class="search" action="' . e(url('search')) . '" method="get">'
-            . '<input type="search" name="q" value="' . e($q) . '" autofocus>'
-            . '<button type="submit">' . e(t('search')) . '</button></form>';
+        // Pas de second formulaire : celui de l'en-tete suffit, il garde
+        // deja le mot cherche affiche.
+        $html = '<h1>' . e(t('search')) . '</h1>';
         if ($q !== '') {
             $html .= '<p>' . count($results) . ' ' . e(t('results_for')) . ' « ' . e($q) . ' »</p>';
             $html .= $results

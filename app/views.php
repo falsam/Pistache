@@ -40,7 +40,13 @@ function lang_switcher(): string
     $html = '<span class="langs">';
     foreach (available_langs() as $l) {
         $active = $l === current_lang() ? ' class="active"' : '';
-        $html .= '<a' . $active . ' href="?lang=' . e($l) . '">' . e(strtoupper($l)) . '</a> ';
+        // Sans reecriture, ?lang= seul perdrait route=... et renverrait
+        // a l'accueil : on conserve la route courante.
+        $href = '?lang=' . $l;
+        if (empty($_SERVER['PISTACHE_REWRITE']) && !empty($_GET['route'])) {
+            $href = '?route=' . urlencode($_GET['route']) . '&lang=' . $l;
+        }
+        $html .= '<a' . $active . ' href="' . e($href) . '">' . e(strtoupper($l)) . '</a> ';
     }
     return $html . '</span>';
 }
@@ -83,6 +89,7 @@ function render(string $title, string $content): void
     <?= lang_switcher() ?>
   </nav>
   <form class="search" action="<?= e(url('search')) ?>" method="get">
+    <?= route_field('search') ?>
     <input type="search" name="q" placeholder="<?= e(t('search_placeholder')) ?>"
            value="<?= e($_GET['q'] ?? '') ?>" aria-label="<?= e(t('search')) ?>">
     <button type="submit"><?= e(t('search')) ?></button>

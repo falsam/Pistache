@@ -238,6 +238,18 @@ function fix_upload_urls(string $html): string
     return preg_replace('#(src|href)="/uploads/#', '$1="' . $base . '/uploads/', $html);
 }
 
+/**
+ * Champ cache a placer dans les formulaires GET (recherche) : sans
+ * reecriture d'URLs, l'action vaut index.php?route=search, mais le
+ * navigateur remplace la chaine de requete par les champs du formulaire
+ * et route=search disparait — on retombe sur l'accueil, recherche perdue.
+ */
+function route_field(string $route): string
+{
+    return empty($_SERVER['PISTACHE_REWRITE'])
+        ? '<input type="hidden" name="route" value="' . e($route) . '">' : '';
+}
+
 function redirect(string $path): never
 {
     header('Location: ' . url($path));
