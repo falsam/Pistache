@@ -29,9 +29,7 @@ a:hover{text-decoration:underline}
 .card h1,.card h2{margin-top:0;line-height:1.25}
 .meta{color:var(--muted);font-size:.9rem}
 .content img,.content video{max-width:100%;height:auto;border-radius:8px}
-.card-cover{margin:.6rem 0}
-.card-cover img{width:100%;max-height:340px;object-fit:cover;border-radius:8px;display:block}
-.card-cover video{width:100%;max-height:340px;border-radius:8px;display:block;background:#000}
+/* Couvertures : voir assets/blog.css (image entiere, fond flou). */
 .card-audio audio,.content audio{width:100%}
 .content video{width:100%}
 .content pre{background:#0f172a;color:#e2e8f0;padding:1rem;border-radius:8px;overflow-x:auto}

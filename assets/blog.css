@@ -2,9 +2,14 @@
    Chargées avant le style.css du thème, qui peut les surcharger.
    Elles vivent ici, hors de themes/, pour qu'une restauration de sauvegarde
    (qui remplace themes/) ne casse pas l'affichage des médias. */
-.card-cover{margin:.6rem 0}
-.card-cover img{width:100%;max-height:340px;object-fit:cover;border-radius:8px;display:block}
-.card-cover video{width:100%;max-height:340px;border-radius:8px;display:block;background:#000}
+.card-cover{margin:.6rem 0;position:relative;overflow:hidden;border-radius:8px;
+  aspect-ratio:16/9;max-height:340px;background:#111}
+.card-cover a{display:block;height:100%}
+.card-cover img.cover-blur{position:absolute;inset:0;width:100%;height:100%;
+  object-fit:cover;filter:blur(18px) brightness(.85);transform:scale(1.2)}
+.card-cover img.cover-main{position:relative;width:100%;height:100%;
+  object-fit:contain;display:block}
+.card-cover video{width:100%;height:100%;object-fit:contain;display:block;background:#000}
 .card-audio audio,.content audio{width:100%}
 .content img,.content video{max-width:100%;height:auto;border-radius:8px}
 .content video{width:100%}

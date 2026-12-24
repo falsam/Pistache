@@ -130,8 +130,13 @@ function article_card(array $a): string
     $cover = '';
     if (preg_match('/<img\b[^>]*\bsrc=["\']([^"\']+)["\']/i', $a['content'] ?? '', $m)) {
         $src = fix_upload_urls('src="' . e($m[1]) . '"');
-        $cover = '<p class="card-cover"><a href="' . e($link) . '"><img '
-            . $src . ' alt="' . e($a['title']) . '" loading="lazy"></a></p>';
+        // Deux fois la meme image : fond flou qui remplit le cadre, et
+        // image entiere par-dessus (contain) — une image verticale n'est
+        // plus rognee en haut et en bas.
+        $cover = '<p class="card-cover"><a href="' . e($link) . '">'
+            . '<img class="cover-blur" ' . $src . ' alt="" aria-hidden="true" loading="lazy">'
+            . '<img class="cover-main" ' . $src . ' alt="' . e($a['title']) . '" loading="lazy">'
+            . '</a></p>';
     }
     if ($cover === '' && preg_match('/<video\b[^>]*\bsrc=["\']([^"\']+)["\']/i', $a['content'] ?? '', $m)) {
         $cover = '<p class="card-cover"><video '
