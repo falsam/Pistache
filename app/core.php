@@ -235,10 +235,26 @@ function url(string $path = ''): string
 function fix_upload_urls(string $html): string
 {
     $base = base_url();
-    if ($base === '') {
-        return $html;
+    if ($base !== '') {
+        $html = preg_replace('#(src|href)="/uploads/#', '$1="' . $base . '/uploads/', $html);
     }
-    return preg_replace('#(src|href)="/uploads/#', '$1="' . $base . '/uploads/', $html);
+    // Liens internes par slug : <a href="mon-article"> pointe vers
+    // l'article ou la page portant ce slug, reecriture ou non.
+    // Sans cela, le navigateur resout le lien par rapport a l'URL
+    // courante (/article/autre-chose) et tombe en 404.
+    if (str_contains($html, 'href="')) {
+        $slugs = [];
+        foreach (articles() as $a) {
+            $slugs[$a['slug']] = 'article/' . $a['slug'];
+        }
+        foreach (load_json('pages', []) as $p) {
+            $slugs[$p['slug']] ??= 'page/' . $p['slug'];
+        }
+        $html = preg_replace_callback('#href="([a-z0-9][a-z0-9-]*)"#i',
+            fn($m) => isset($slugs[$m[1]])
+                ? 'href="' . e(url($slugs[$m[1]])) . '"' : $m[0], $html);
+    }
+    return $html;
 }
 
 /**
