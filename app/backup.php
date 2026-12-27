@@ -16,7 +16,10 @@ function backup_folders(): array
 function backup_allowed(string $folder, string $file): bool
 {
     $base = basename($file);
-    if ($base === '.htaccess') {
+    // .htaccess (protections) et .gitkeep (dossiers vides versionnes,
+    // presents dans uploads/ depuis la publication GitHub) : sans danger,
+    // et nos propres sauvegardes les contiennent.
+    if ($base === '.htaccess' || $base === '.gitkeep') {
         return true;
     }
     $ext = strtolower(pathinfo($base, PATHINFO_EXTENSION));

@@ -192,6 +192,9 @@ function fold(string $text): string
 
 function excerpt(string $html, int $len = 220): string
 {
+    // Scripts et styles retires avant strip_tags, sinon leur code
+    // se retrouverait en texte dans l'extrait.
+    $html = preg_replace('#<(script|style)\b.*?</\1>#is', ' ', $html);
     $text = trim(preg_replace('/\s+/', ' ', strip_tags($html)));
     if (mb_strlen($text) <= $len) {
         return $text;
@@ -408,9 +411,11 @@ function feed_items(): array
         }
         $file = ROOT . '/pages/' . basename($p['file'] ?? '');
         $raw = is_file($file) ? (string) file_get_contents($file) : '';
-        // Extrait sans exécuter le PHP ni le JavaScript de la page.
+        // Le PHP de la page n'est jamais execute dans le flux. Le
+        // JavaScript est conserve : un canvas de page doit pouvoir
+        // vivre dans sa carte, comme celui d'un article. L'extrait
+        // texte, lui, retire scripts et styles (voir excerpt()).
         $raw = preg_replace('/<\?(?:php|=).*?\?>/s', ' ', $raw);
-        $raw = preg_replace('#<(script|style)\b.*?</\1>#is', ' ', $raw);
         $items[] = [
             'title' => $p['title'],
             'url' => 'page/' . $p['slug'],

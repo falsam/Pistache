@@ -146,3 +146,14 @@ générique : des exemples à remplacer par votre contenu.
 MIT — voir le fichier `LICENSE`. Vous pouvez utiliser, modifier et
 redistribuer Pistache librement, y compris commercialement, à condition
 de conserver la mention de copyright.
+
+## Personnalisation locale (assets/js/ et assets/css/)
+
+Tous les fichiers `.js` déposés dans `assets/js/` et tous les `.css`
+déposés dans `assets/css/` sont chargés automatiquement dans l'en-tête
+de toutes les pages, par ordre alphabétique. C'est l'endroit prévu
+pour vos bibliothèques personnelles (moteur de jeu, framework 3D,
+widget...) : elles ne font pas partie de la distribution et survivent
+aux mises à jour, tant que vous ne remplacez pas le dossier `assets/`
+en bloc. Pour maîtriser l'ordre de chargement de plusieurs scripts,
+préfixez leurs noms : `01-...`, `02-...`.

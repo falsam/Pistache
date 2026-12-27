@@ -74,6 +74,17 @@ function render(string $title, string $content): void
 <title><?= e($title) ?> — <?= e($cfg['site_title']) ?></title>
 <link rel="stylesheet" href="<?= e(base_url()) ?>/assets/blog.css">
 <link rel="stylesheet" href="<?= e(theme_url()) ?>/style.css">
+<?php // Personnalisation locale, hors distribution : tous les .css de
+      // assets/css/ et tous les .js de assets/js/ sont charges dans
+      // l'en-tete, par ordre alphabetique. Deposez-y vos bibliotheques
+      // (moteur de jeu, framework 3D...) sans toucher au code. Pour
+      // maitriser l'ordre de chargement, prefixez : 01-..., 02-...
+      foreach (glob(ROOT . '/assets/css/*.css') ?: [] as $f): ?>
+<link rel="stylesheet" href="<?= e(base_url()) ?>/assets/css/<?= e(basename($f)) ?>">
+<?php endforeach; ?>
+<?php foreach (glob(ROOT . '/assets/js/*.js') ?: [] as $f): ?>
+<script src="<?= e(base_url()) ?>/assets/js/<?= e(basename($f)) ?>"></script>
+<?php endforeach; ?>
 </head>
 <body>
 <header class="site-header">
@@ -145,6 +156,42 @@ function article_card(array $a): string
     if ($cover === '' && preg_match('/<audio\b[^>]*\bsrc=["\']([^"\']+)["\']/i', $a['content'] ?? '', $m)) {
         $cover = '<p class="card-audio"><audio '
             . fix_upload_urls('src="' . e($m[1]) . '"') . ' controls preload="metadata"></audio></p>';
+    }
+    if ($cover === '' && preg_match('/<canvas\b[^>]*>/i', $a['content'] ?? '', $cm)) {
+        // Canvas (jeu JavaScript) : on reprend le canvas et les scripts de
+        // l'article, dans l'ordre, pour qu'il vive aussi dans le flux.
+        // L'id est suffixe pour eviter les collisions entre cartes.
+        // Extraction separee canvas/scripts, fusionnee dans l'ordre
+        // d'apparition (plus robuste qu'une alternance unique).
+        $parts = [];
+        if (preg_match_all('#<canvas\b[^>]*>(?:\s*</canvas>)?#is', $a['content'], $m, PREG_OFFSET_CAPTURE)) {
+            foreach ($m[0] as $p) { $parts[$p[1]] = $p[0]; }
+        }
+        if (preg_match_all('#<script\b[^>]*>.*?</script>#is', $a['content'], $m, PREG_OFFSET_CAPTURE)) {
+            foreach ($m[0] as $p) { $parts[$p[1]] = $p[0]; }
+        }
+        ksort($parts);
+        $html = implode('', $parts);
+        if (preg_match('/<canvas\b[^>]*\bid=["\']([^"\']+)["\']/i', $cm[0], $im)) {
+            $newId = $im[1] . '-carte-' . preg_replace('/[^a-z0-9-]/i', '-', $a['slug'] ?? 'article');
+            $html = str_replace(['"' . $im[1] . '"', "'" . $im[1] . "'"],
+                ['"' . $newId . '"', "'" . $newId . "'"], $html);
+        }
+        // Execution differee au chargement complet : lance pendant
+        // l'analyse de la page, le script mesure un canvas pas encore
+        // mis en page (largeur 0) et dessine dans le vide — canvas noir.
+        $html = preg_replace_callback('#<script(\b[^>]*)>(.*?)</script>#is',
+            function ($m) {
+                if (preg_match('/\bsrc\s*=/i', $m[1])) {
+                    return $m[0]; // bibliotheque externe : telle quelle
+                }
+                // DOMContentLoaded, pas load : un media de la page peut
+                // retarder load indefiniment, le canvas resterait noir.
+                return '<script' . $m[1] . '>(function(){var f=function(){'
+                    . $m[2] . '};if(document.readyState==="loading")'
+                    . 'document.addEventListener("DOMContentLoaded",f);else f();})();</script>';
+            }, $html);
+        $cover = '<div class="card-cover card-canvas">' . fix_upload_urls($html) . '</div>';
     }
     // L'extrait sans la légende de l'image de couverture.
     $text = preg_replace('#<figcaption\b.*?</figcaption>#is', ' ', $a['content'] ?? '');
