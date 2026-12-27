@@ -44,11 +44,19 @@ php -S localhost:8000 router.php
   - `pages` — pages statiques HTML
   - `admin` — tout : utilisateurs, réglages, thèmes, pages PHP
 - **Pages statiques** : fichier HTML ou PHP dans `pages/`, référencé dans
-  `data/pages.json`. Deux options indépendantes : affichable dans le menu,
-  et/ou incluse dans le flux des articles de la page d'accueil (à sa date,
-  comme un article, mais le lien mène à la page). Une page PHP peut contenir
-  du HTML, du PHP et du JavaScript libres — **réservée aux administrateurs**,
+  `data/pages.json`, avec langue (ou toutes les langues) et statut
+  brouillon/publié comme les articles. Deux options indépendantes :
+  affichable dans le menu, et/ou incluse dans le flux des articles de la
+  page d'accueil (à sa date, comme un article, mais le lien mène à la page).
+  Une page PHP peut contenir du HTML, du PHP et du JavaScript libres —
+  **réservée aux administrateurs**,
   car c'est du code exécuté par le serveur.
+- **Éditeur** : articles et pages statiques partagent la même barre de
+  boutons HTML (gras, italique, titre, lien, code, liste, citation),
+  qui entoure la sélection ou insère à la position du curseur.
+- **Liens internes par slug** : `<a href="mon-article">` pointe vers
+  l'article ou la page portant ce slug, avec ou sans réécriture d'URLs.
+  Le slug doit être exact, sinon le lien reste tel quel.
 - **Médias** : dans l'éditeur d'article et de page, un sélecteur permet
   d'envoyer un fichier ou de cliquer un média déjà envoyé pour l'insérer
   à la position du curseur, avec la bonne URL. Envoi d'images, vidéos
@@ -88,10 +96,13 @@ data/              config.json, articles.json, pages.json,
 lang/              fr.json, en.json
 themes/pistache/   style.css (thème par défaut)
 themes/default/    style.css
+themes/grille/     style.css
 themes/sombre/     style.css
 pages/             pages statiques .html / .php
 uploads/           images/ videos/ audio/ documents/
 assets/            admin.css, admin.js, blog.css (règles structurelles, hors thèmes)
+assets/js/         vos scripts personnels, chargés automatiquement
+assets/css/        vos styles personnels, chargés automatiquement
 ```
 
 ## Sauvegarde et restauration
@@ -157,3 +168,34 @@ widget...) : elles ne font pas partie de la distribution et survivent
 aux mises à jour, tant que vous ne remplacez pas le dossier `assets/`
 en bloc. Pour maîtriser l'ordre de chargement de plusieurs scripts,
 préfixez leurs noms : `01-...`, `02-...`.
+
+## Colonnes et texte centré dans un article ou une page
+
+Les thèmes fournis héritent de classes utilitaires pour mettre du
+contenu côte à côte, sans écrire de CSS :
+
+- `.grid` : le conteneur des colonnes ;
+- `.col` : une colonne, à combiner avec une largeur `.col-25`,
+  `.col-33`, `.col-50`, `.col-66`, `.col-75` ou `.col-100` ;
+- `.text-center` : centre le texte, paragraphes compris.
+
+Exemple, trois colonnes centrées :
+
+```html
+<div class="grid">
+  <div class="col col-33 text-center">
+    <strong>Sans base de données</strong>
+    <p>Toutes les données sont stockées dans des fichiers JSON.</p>
+  </div>
+  <div class="col col-33 text-center">
+    <strong>Collaboratif</strong>
+    <p>Profils avec des niveaux d'autorisations différents.</p>
+  </div>
+  <div class="col col-33 text-center">
+    <strong>Personnalisable</strong>
+    <p>Des thèmes graphiques pour un site à votre image.</p>
+  </div>
+</div>
+```
+
+Sous 600 px de large, les colonnes s'empilent en pleine largeur.
