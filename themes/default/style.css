@@ -45,3 +45,16 @@ a:hover{text-decoration:underline}
   .card{padding:1rem}
   .search{flex-direction:column}
 }
+
+/* Classes utilitaires pour la mise en page dans les articles et pages.
+   Exemple : <div class="grid"><div class="col col-50">...</div>
+             <div class="col col-50">...</div></div> */
+.grid{overflow:hidden;margin-left:-1.5rem;margin-right:-1.5rem}
+.col{float:left;position:relative;min-height:1px;
+  padding-left:1.5rem;padding-right:1.5rem}
+.col-25{width:25%} .col-33{width:33.333%} .col-50{width:50%}
+.col-66{width:66.666%} .col-75{width:75%} .col-100{width:100%}
+.text-center,.content .text-center p{text-align:center;hyphens:none}
+@media (max-width:600px){
+  .col{float:none;width:100%}
+}

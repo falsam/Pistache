@@ -674,7 +674,9 @@ function page_form(?array $page, array $pages): void
         . (!empty($p['in_feed']) ? ' checked' : '') . '> ' . e(t('in_feed')) . '</label>'
         . '<label>Date<input type="datetime-local" name="date" value="'
         . e(date('Y-m-d\TH:i', strtotime($p['date'] ?? $p['updated_at'] ?? 'now'))) . '"></label>'
-        . '<label>' . e(t('content')) . '<textarea id="content" name="content" rows="18">' . e($content) . '</textarea></label>'
+        . '<label>' . e(t('content')) . ' (HTML)'
+        . '<span class="toolbar" data-target="content"></span>'
+        . '<textarea id="content" name="content" rows="18">' . e($content) . '</textarea></label>'
         . media_picker_html('content')
         . '<button type="submit">' . e(t('save')) . '</button></form>';
     render_admin($page ? t('edit_page') : t('new_page'), $html);
