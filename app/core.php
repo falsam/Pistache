@@ -406,7 +406,9 @@ function feed_items(): array
         $items[] = $a;
     }
     foreach (load_json('pages', []) as $p) {
-        if (empty($p['in_feed'])) {
+        if (empty($p['in_feed'])
+            || ($p['status'] ?? 'published') !== 'published'
+            || !in_array($p['lang'] ?? 'all', ['all', current_lang()], true)) {
             continue;
         }
         $file = ROOT . '/pages/' . basename($p['file'] ?? '');

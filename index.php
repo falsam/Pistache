@@ -72,7 +72,8 @@ switch ($seg[0] ?? '') {
             }
         }
         $file = $found ? ROOT . '/pages/' . basename($found['file']) : null;
-        if (!$found || !$file || !is_file($file)) {
+        $visible = $found && (($found['status'] ?? 'published') === 'published' || can('pages'));
+        if (!$found || !$visible || !$file || !is_file($file)) {
             http_response_code(404);
             render_message('404', t('not_found'));
             break;

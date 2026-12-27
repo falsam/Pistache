@@ -30,7 +30,9 @@ function available_themes(): array
 function menu_pages(): array
 {
     $pages = load_json('pages', []);
-    $pages = array_filter($pages, fn($p) => !empty($p['in_menu']));
+    $pages = array_filter($pages, fn($p) => !empty($p['in_menu'])
+        && ($p['status'] ?? 'published') === 'published'
+        && in_array($p['lang'] ?? 'all', ['all', current_lang()], true));
     usort($pages, fn($a, $b) => ($a['order'] ?? 0) <=> ($b['order'] ?? 0));
     return array_values($pages);
 }

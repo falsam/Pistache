@@ -562,7 +562,10 @@ function admin_pages(array $seg): void
     $rows = '';
     foreach ($pages as $p) {
         $rows .= '<tr><td><a href="' . e(url('page/' . $p['slug'])) . '">' . e($p['title']) . '</a></td>'
-            . '<td>' . e($p['type']) . '</td><td>' . (!empty($p['in_menu']) ? '✓' : '') . '</td>'
+            . '<td>' . e($p['type']) . '</td>'
+            . '<td>' . e(t(($p['status'] ?? 'published') === 'draft' ? 'draft' : 'published')) . '</td>'
+            . '<td>' . e($p['lang'] ?? 'all') . '</td>'
+            . '<td>' . (!empty($p['in_menu']) ? '✓' : '') . '</td>'
             . '<td>' . (!empty($p['in_feed']) ? '✓' : '') . '</td>'
             . '<td class="actions"><a href="' . e(url('admin/pages/edit/' . $p['id'])) . '">' . e(t('edit')) . '</a> ';
         if (can('delete')) {
@@ -575,6 +578,7 @@ function admin_pages(array $seg): void
     }
     $html = '<p><a class="button" href="' . e(url('admin/pages/new')) . '">+ ' . e(t('new_page')) . '</a></p>'
         . '<div class="table-wrap"><table><thead><tr><th>' . e(t('title')) . '</th><th>Type</th><th>'
+        . e(t('status')) . '</th><th>' . e(t('language')) . '</th><th>'
         . e(t('in_menu')) . '</th><th>' . e(t('in_feed')) . '</th><th></th></tr></thead><tbody>' . $rows . '</tbody></table></div>';
     render_admin(t('pages'), $html);
 }
@@ -616,6 +620,9 @@ function page_form(?array $page, array $pages): void
             'file' => $file,
             'in_menu' => !empty($_POST['in_menu']),
             'in_feed' => !empty($_POST['in_feed']),
+            'status' => ($_POST['status'] ?? 'published') === 'draft' ? 'draft' : 'published',
+            'lang' => in_array($_POST['lang'] ?? 'all', array_merge(['all'], available_langs()), true)
+                ? $_POST['lang'] : 'all',
             'date' => ($ts = strtotime($_POST['date'] ?? '')) ? date('c', $ts)
                 : ($page['date'] ?? date('c')),
             'order' => (int) ($_POST['order'] ?? 0),
@@ -637,7 +644,14 @@ function page_form(?array $page, array $pages): void
     }
 
     $p = $page ?? ['title' => '', 'slug' => '', 'type' => 'html', 'in_menu' => true,
-                   'in_feed' => false, 'order' => 0, 'file' => '', 'date' => date('c')];
+                   'in_feed' => false, 'order' => 0, 'file' => '', 'date' => date('c'),
+                   'status' => 'published', 'lang' => 'all'];
+    $p += ['status' => 'published', 'lang' => 'all'];
+    $langOptions = '<option value="all">' . e(t('all_languages')) . '</option>';
+    foreach (available_langs() as $l) {
+        $langOptions .= '<option value="' . e($l) . '"' . ($p['lang'] === $l ? ' selected' : '') . '>'
+            . e(strtoupper($l)) . '</option>';
+    }
     $content = ($p['file'] && is_file(ROOT . '/pages/' . $p['file']))
         ? file_get_contents(ROOT . '/pages/' . basename($p['file'])) : '';
     $phpOption = can('admin')
@@ -649,6 +663,11 @@ function page_form(?array $page, array $pages): void
         . '<option value="html"' . ($p['type'] === 'html' ? ' selected' : '') . '>HTML</option>'
         . $phpOption . '</select></label>'
         . '<label>' . e(t('order')) . '<input type="number" name="order" value="' . (int) $p['order'] . '"></label></div>'
+        . '<div class="row"><label>' . e(t('status')) . '<select name="status">'
+        . '<option value="published"' . ($p['status'] === 'published' ? ' selected' : '') . '>' . e(t('published')) . '</option>'
+        . '<option value="draft"' . ($p['status'] === 'draft' ? ' selected' : '') . '>' . e(t('draft')) . '</option>'
+        . '</select></label>'
+        . '<label>' . e(t('language')) . '<select name="lang">' . $langOptions . '</select></label></div>'
         . '<label class="check"><input type="checkbox" name="in_menu" value="1"'
         . (!empty($p['in_menu']) ? ' checked' : '') . '> ' . e(t('in_menu')) . '</label>'
         . '<label class="check"><input type="checkbox" name="in_feed" value="1"'
