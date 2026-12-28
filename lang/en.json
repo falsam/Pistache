@@ -104,5 +104,7 @@
   "upload_and_insert": "Upload and insert",
   "footer_text": "Footer",
   "footer_hint": "HTML allowed. {year} = current year, {site} = site title. Leave empty for the default footer.",
-  "last_admin": "Cannot remove the last administrator."
+  "last_admin": "Cannot remove the last administrator.",
+  "editor_visual": "Visual",
+  "summary": "Summary (standfirst, shown in the feed)"
 }

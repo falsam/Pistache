@@ -229,6 +229,8 @@ function article_form(?array $article): void
                         $a['title'] = $title;
                         $a['slug'] = unique_slug(slugify($_POST['slug'] ?: $title), $list, $a['id']);
                         $a['content'] = prepare_content($_POST['content'] ?? '');
+                        $a['editor'] = !empty($_POST['quill']) ? 'quill' : 'html';
+                        $a['excerpt'] = trim($_POST['excerpt'] ?? '');
                         $a['status'] = ($_POST['status'] ?? '') === 'draft' ? 'draft' : 'published';
                         $a['lang'] = in_array($_POST['lang'] ?? 'all', array_merge(['all'], available_langs()), true)
                             ? $_POST['lang'] : 'all';
@@ -244,6 +246,8 @@ function article_form(?array $article): void
                     'title' => $title,
                     'slug' => unique_slug(slugify($_POST['slug'] ?: $title), $list),
                     'content' => prepare_content($_POST['content'] ?? ''),
+                    'editor' => !empty($_POST['quill']) ? 'quill' : 'html',
+                    'excerpt' => trim($_POST['excerpt'] ?? ''),
                     'status' => ($_POST['status'] ?? '') === 'draft' ? 'draft' : 'published',
                     'lang' => in_array($_POST['lang'] ?? 'all', array_merge(['all'], available_langs()), true)
                         ? $_POST['lang'] : 'all',
@@ -267,6 +271,10 @@ function article_form(?array $article): void
         $langOptions .= '<option value="' . e($l) . '"' . ($a['lang'] === $l ? ' selected' : '') . '>'
             . e(strtoupper($l)) . '</option>';
     }
+    $useQuill = ($a['editor'] ?? null) === 'quill'
+        || (!isset($a['editor'])
+            && !preg_match('/<(canvas|script|table|div|figure|iframe|hr|details|section)[\s>]/i', $a['content'])
+            && !preg_match('/class\s*=\s*"(?!ql-)[^"]*"/i', $a['content']));
     $html = '<form method="post" class="form">' . csrf_field()
         . '<label>' . e(t('title')) . '<input name="title" required value="' . e($a['title']) . '"></label>'
         . '<label>Slug<input name="slug" value="' . e($a['slug']) . '" placeholder="auto"></label>'
@@ -277,9 +285,16 @@ function article_form(?array $article): void
         . '<label>' . e(t('language')) . '<select name="lang">' . $langOptions . '</select></label>'
         . '<label>Date<input type="datetime-local" name="date" value="'
         . e(date('Y-m-d\TH:i', strtotime($a['date']))) . '"></label></div>'
-        . '<label>' . e(t('content')) . ' (HTML)'
+        . '<label>' . e(t('summary')) . '<textarea name="excerpt" rows="3">'
+        . e($a['excerpt'] ?? '') . '</textarea></label>'
+        . '<link rel="stylesheet" href="' . e(base_url()) . '/assets/vendor/quill.snow.css">'
+        . '<div id="quill-editor"></div>'
+        . '<label id="html-editor">' . e(t('content')) . ' (HTML)'
         . '<span class="toolbar" data-target="content"></span>'
         . '<textarea id="content" name="content" rows="18">' . e($a['content']) . '</textarea></label>'
+        . '<label class="check editor-check"><input type="checkbox" id="quill-toggle" name="quill" value="1"'
+        . ($useQuill ? ' checked' : '') . '> Quill</label>'
+        . '<script src="' . e(base_url()) . '/assets/vendor/quill.js"></script>'
         . media_picker_html('content')
         . '<button type="submit">' . e(t('save')) . '</button></form>';
     render_admin($article ? t('edit_article') : t('new_article'), $html);
@@ -626,6 +641,7 @@ function page_form(?array $page, array $pages): void
             'date' => ($ts = strtotime($_POST['date'] ?? '')) ? date('c', $ts)
                 : ($page['date'] ?? date('c')),
             'order' => (int) ($_POST['order'] ?? 0),
+            'excerpt' => trim($_POST['excerpt'] ?? ''),
             'updated_at' => date('c'),
         ];
         if ($page) {
@@ -674,6 +690,8 @@ function page_form(?array $page, array $pages): void
         . (!empty($p['in_feed']) ? ' checked' : '') . '> ' . e(t('in_feed')) . '</label>'
         . '<label>Date<input type="datetime-local" name="date" value="'
         . e(date('Y-m-d\TH:i', strtotime($p['date'] ?? $p['updated_at'] ?? 'now'))) . '"></label>'
+        . '<label>' . e(t('summary')) . '<textarea name="excerpt" rows="3">'
+        . e($p['excerpt'] ?? '') . '</textarea></label>'
         . '<label>' . e(t('content')) . ' (HTML)'
         . '<span class="toolbar" data-target="content"></span>'
         . '<textarea id="content" name="content" rows="18">' . e($content) . '</textarea></label>'

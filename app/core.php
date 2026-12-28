@@ -438,6 +438,7 @@ function feed_items(): array
             'title' => $p['title'],
             'url' => 'page/' . $p['slug'],
             'content' => $raw,
+            'excerpt' => $p['excerpt'] ?? '',
             'date' => $p['date'] ?? $p['updated_at'] ?? '',
             'author_name' => '',
         ];
@@ -465,7 +466,7 @@ function search_articles(string $query): array
     }
     $results = [];
     foreach (published_articles() as $a) {
-        $haystack = fold(($a['title'] ?? '') . ' ' . strip_tags($a['content'] ?? ''));
+        $haystack = fold(($a['title'] ?? '') . ' ' . ($a['excerpt'] ?? '') . ' ' . strip_tags($a['content'] ?? ''));
         $score = 0;
         foreach ($words as $w) {
             $score += substr_count($haystack, $w);

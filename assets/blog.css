@@ -25,3 +25,13 @@
 /* Canvas de jeu en couverture du flux : il remplit le cadre. */
 .card-cover.card-canvas{background:transparent}
 .card-canvas canvas{width:100%;height:100%;display:block;object-fit:contain}
+
+/* Alignements choisis dans l'editeur visuel des articles (Quill) :
+   sans ces regles, le centrage fait dans l'editeur serait perdu
+   sur le site public, les paragraphes etant justifies par defaut. */
+.content p.ql-align-center{text-align:center;hyphens:none}
+.content p.ql-align-right{text-align:right;hyphens:none}
+.content p.ql-align-justify{text-align:justify}
+
+/* Chapeau d'article : resume affiche en introduction en lecture. */
+.chapeau{font-size:1.12em;font-style:italic;text-align:justify;hyphens:auto}

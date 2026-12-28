@@ -201,7 +201,7 @@ function article_card(array $a): string
         . '<h2><a href="' . e($link) . '">' . e($a['title']) . '</a></h2>'
         . '<p class="meta">' . e($meta) . '</p>'
         . $cover
-        . '<p>' . e(excerpt($text)) . '</p>'
+        . '<p>' . e(trim($a['excerpt'] ?? '') !== '' ? trim($a['excerpt']) : excerpt($text)) . '</p>'
         . '<p><a href="' . e($link) . '">' . e(t('read_more')) . ' →</a></p>'
         . '</article>';
 }

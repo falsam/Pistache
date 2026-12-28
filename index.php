@@ -46,6 +46,8 @@ switch ($seg[0] ?? '') {
         render($a['title'],
             '<article class="card"><h1>' . e($a['title']) . '</h1>'
             . '<p class="meta">' . e($date) . ' · ' . e($a['author_name'] ?? '') . '</p>'
+            . (trim($a['excerpt'] ?? '') !== ''
+                ? '<p class="chapeau">' . e(trim($a['excerpt'])) . '</p>' : '')
             . '<div class="content">' . fix_upload_urls($a['content']) . '</div></article>');
         break;
 
@@ -86,6 +88,8 @@ switch ($seg[0] ?? '') {
         }
         $content = ob_get_clean();
         render($found['title'], '<article class="card"><h1>' . e($found['title']) . '</h1>'
+            . (trim($found['excerpt'] ?? '') !== ''
+                ? '<p class="chapeau">' . e(trim($found['excerpt'])) . '</p>' : '')
             . '<div class="content">' . fix_upload_urls($content) . '</div></article>');
         break;
 
