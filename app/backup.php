@@ -220,15 +220,22 @@ function backup_restore(): void
     }
 
     // 2. Extraction en zone temporaire.
-    $stage = sys_get_temp_dir() . '/pistache-restore-' . bin2hex(random_bytes(6));
-    mkdir($stage, 0775, true);
+    // Zone temporaire dans le dossier du site : sur beaucoup
+    // d'hebergeurs, /tmp est sur un autre systeme de fichiers et
+    // rename() vers le site echoue (EXDEV), ce qui bloquait la
+    // restauration en production alors qu'elle marchait en local.
+    $stage = ROOT . '/.pistache-restore-' . bin2hex(random_bytes(6));
+    if (!mkdir($stage, 0775, true)) {
+        $zip->close();
+        $fail(t('backup_error') . ' (dossier temporaire)');
+    }
     foreach (backup_folders() as $folder) {
         mkdir($stage . '/' . $folder, 0775, true);
     }
     if (!$zip->extractTo($stage)) {
         $zip->close();
         remove_tree($stage);
-        $fail(t('backup_error'));
+        $fail(t('backup_error') . ' (extraction)');
     }
     $zip->close();
     @unlink($stage . '/backup.json');
@@ -248,7 +255,7 @@ function backup_restore(): void
         if (is_dir($current) && !rename($current, $old)) {
             rollback_restore($swapped, $stamp);
             remove_tree($stage);
-            $fail(t('backup_error'));
+            $fail(t('backup_error') . ' (renommage ' . $folder . ')');
         }
         if (!rename($stage . '/' . $folder, $current)) {
             if (is_dir($old)) {
@@ -256,7 +263,7 @@ function backup_restore(): void
             }
             rollback_restore($swapped, $stamp);
             remove_tree($stage);
-            $fail(t('backup_error'));
+            $fail(t('backup_error') . ' (installation ' . $folder . ')');
         }
         $swapped[] = $folder;
     }

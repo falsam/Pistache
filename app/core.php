@@ -235,9 +235,11 @@ function url(string $path = ''): string
 function fix_upload_urls(string $html): string
 {
     $base = base_url();
-    if ($base !== '') {
-        $html = preg_replace('#(src|href)="/uploads/#', '$1="' . $base . '/uploads/', $html);
-    }
+    // Normaliser les chemins d'uploads : un article ecrit en local
+    // dans un sous-dossier (/pistache/uploads/...) doit s'afficher
+    // en production a la racine, et inversement.
+    $html = preg_replace('#(src|href)="(?:/[^"/]+)?/uploads/#',
+        '$1="' . $base . '/uploads/', $html);
     // Liens internes par slug : <a href="mon-article"> pointe vers
     // l'article ou la page portant ce slug, reecriture ou non.
     // Sans cela, le navigateur resout le lien par rapport a l'URL
