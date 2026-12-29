@@ -36,6 +36,15 @@ function backup_allowed(string $folder, string $file): bool
         return true;
     }
     $ext = strtolower(pathinfo($base, PATHINFO_EXTENSION));
+    // Personnalisation assets/<dossier> : scripts, styles, images,
+    // sons des demos. Jamais de PHP. (Hors match : une condition
+    // booleenne dans un match sur chaine ne correspond jamais.)
+    if (str_starts_with($folder, 'assets/') && $folder !== 'assets/vendor') {
+        return in_array($ext,
+            ['js', 'css', 'json', 'txt', 'html', 'png', 'jpg', 'jpeg',
+             'gif', 'webp', 'svg', 'avif', 'ico', 'mp3', 'ogg', 'wav',
+             'woff', 'woff2', 'ttf', 'otf'], true);
+    }
     return match ($folder) {
         // Données : JSON uniquement.
         'data' => $ext === 'json',
@@ -47,12 +56,6 @@ function backup_allowed(string $folder, string $file): bool
         'themes' => in_array($ext, ['css', 'php', 'html', 'js', 'json', 'txt',
             'png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'avif', 'ico',
             'woff', 'woff2', 'ttf', 'otf'], true),
-        // Personnalisation : scripts, styles, images, sons des demos.
-        // Jamais de PHP.
-        str_starts_with($folder, 'assets/') && $folder !== 'assets/vendor' => in_array($ext,
-            ['js', 'css', 'json', 'txt', 'html', 'png', 'jpg', 'jpeg',
-             'gif', 'webp', 'svg', 'avif', 'ico', 'mp3', 'ogg', 'wav',
-             'woff', 'woff2', 'ttf', 'otf'], true),
         default => false,
     };
 }
@@ -215,7 +218,13 @@ function backup_restore(): void
         $parts = explode('/', trim($name, '/'));
         $folder = ($parts[0] ?? '') === 'assets'
             ? 'assets/' . ($parts[1] ?? '') : ($parts[0] ?? '');
-        if (!in_array($folder, backup_folders(), true)
+        // assets/<dossier> accepte meme si le dossier n'existe pas
+        // encore sur cette installation (installation propre).
+        $known = in_array($folder, backup_folders(), true)
+            || (str_starts_with($folder, 'assets/')
+                && $folder !== 'assets/vendor'
+                && preg_match('#^assets/[a-z0-9_-]+$#i', $folder));
+        if (!$known
             || in_array('..', $parts, true)
             || str_starts_with($name, '/')
             || preg_match('/^[a-zA-Z]:/', $name)) {
@@ -249,7 +258,15 @@ function backup_restore(): void
         $zip->close();
         $fail(t('backup_error') . ' (dossier temporaire)');
     }
-    foreach (backup_folders() as $folder) {
+    $restoreFolders = backup_folders();
+    foreach ($entries as $entry) {
+        $p = explode('/', trim($entry, '/'));
+        if (($p[0] ?? '') === 'assets' && isset($p[1])) {
+            $restoreFolders[] = 'assets/' . $p[1];
+        }
+    }
+    $restoreFolders = array_values(array_unique($restoreFolders));
+    foreach ($restoreFolders as $folder) {
         mkdir($stage . '/' . $folder, 0775, true);
     }
     if (!$zip->extractTo($stage)) {
@@ -264,7 +281,7 @@ function backup_restore(): void
     //    Un dossier absent de l'archive laisse le dossier actuel intact.
     $stamp = date('Ymd-His') . '-' . bin2hex(random_bytes(3));
     $swapped = [];
-    foreach (backup_folders() as $folder) {
+    foreach ($restoreFolders as $folder) {
         $hasContent = folder_stats($stage . '/' . $folder)[0] > 0
             || count(glob($stage . '/' . $folder . '/*') ?: []) > 0;
         if (!$hasContent) {
