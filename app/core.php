@@ -10,6 +10,17 @@ declare(strict_types=1);
 define('ROOT', dirname(__DIR__));
 define('DATA_DIR', ROOT . '/data');
 
+// Detection de la reecriture cote PHP : certains hebergeurs refusent
+// le drapeau E= du .htaccess (erreur 500 sur les URLs propres).
+// Si la requete arrive sur un chemin propre avec un parametre route,
+// c'est que la regle de reecriture a fonctionne.
+if (empty($_SERVER['PISTACHE_REWRITE']) && !empty($_GET['route'])) {
+    $reqPath = parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH) ?: '';
+    if (!str_ends_with($reqPath, '/index.php') && $reqPath !== 'index.php') {
+        $_SERVER['PISTACHE_REWRITE'] = '1';
+    }
+}
+
 session_set_cookie_params([
     'httponly' => true,
     'samesite' => 'Lax',
@@ -94,6 +105,7 @@ function config(): array
             'per_page'      => 10,
             'max_upload_mb' => 20,
             'footer_text'   => '',
+            'rewrite'       => false,
         ], load_json('config', []));
     }
     return $cfg;
@@ -209,10 +221,17 @@ function base_url(): string
 }
 
 /** URL propre si la réécriture est active, sinon ?route=… (voir .htaccess). */
+function rewrite_active(): bool
+{
+    // Reecriture detectee sur la requete, ou forcee dans les Reglages
+    // (hebergeur ou la detection ne peut pas se faire depuis l'accueil).
+    return !empty($_SERVER['PISTACHE_REWRITE']) || !empty(config()['rewrite']);
+}
+
 function url(string $path = ''): string
 {
     $path = ltrim($path, '/');
-    if (!empty($_SERVER['PISTACHE_REWRITE'])) {
+    if (rewrite_active()) {
         return base_url() . '/' . $path;
     }
     // Sans réécriture (php -S sans routeur, hébergeur sans mod_rewrite…)
@@ -240,6 +259,15 @@ function fix_upload_urls(string $html): string
     // en production a la racine, et inversement.
     $html = preg_replace('#(src|href)="(?:/[^"/]+)?/uploads/#',
         '$1="' . $base . '/uploads/', $html);
+    // Chemins relatifs assets/... du contenu : en URL propre
+    // (/article/slug), le navigateur les chercherait dans /article/.
+    $html = preg_replace('#(src|href)="(?:\./)?(assets|uploads)/#',
+        '$1="' . $base . '/$2/', $html);
+    // Chemins assets/... dans le JavaScript du contenu (demos qui
+    // chargent leurs images par nom) : memes regles, sinon en URL
+    // propre /article/slug ils partent dans /article/assets/.
+    $html = preg_replace('#([\'"])(?:\./)?(assets|uploads)/#',
+        '$1' . $base . '/$2/', $html);
     // Liens internes par slug : <a href="mon-article"> pointe vers
     // l'article ou la page portant ce slug, reecriture ou non.
     // Sans cela, le navigateur resout le lien par rapport a l'URL
@@ -267,7 +295,7 @@ function fix_upload_urls(string $html): string
  */
 function route_field(string $route): string
 {
-    return empty($_SERVER['PISTACHE_REWRITE'])
+    return !rewrite_active()
         ? '<input type="hidden" name="route" value="' . e($route) . '">' : '';
 }
 

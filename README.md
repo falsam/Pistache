@@ -20,7 +20,10 @@ Volontairement absent : flux RSS, commentaires, tags, catégories.
 Prérequis : PHP 8.0+ (8.1 recommandé), Apache/LiteSpeed avec `mod_rewrite`
 pour les URLs propres. Sans réécriture, le blog fonctionne aussi en
 `index.php?route=article/mon-article`. Les `.htaccess` fournis sont
-compatibles PHP-FPM et Apache 2.2/2.4.
+compatibles PHP-FPM et Apache 2.2/2.4. Chez certains hébergeurs
+(ex. IONOS mutualisé), ajoutez `RewriteBase /` après `RewriteEngine On`
+dans le `.htaccess` racine si le blog est à la racine du domaine, puis
+cochez « URLs propres » dans les Réglages de l'administration.
 
 Test local :
 

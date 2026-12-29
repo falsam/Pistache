@@ -838,6 +838,7 @@ function admin_settings(): void
             'per_page' => max(1, min(50, (int) ($_POST['per_page'] ?? 10))),
             'max_upload_mb' => max(1, min(200, (int) ($_POST['max_upload_mb'] ?? 20))),
             'footer_text' => trim($_POST['footer_text'] ?? ''),
+            'rewrite' => !empty($_POST['rewrite']),
         ]);
         flash(t('saved'));
         redirect('admin/settings');
@@ -865,6 +866,8 @@ function admin_settings(): void
         . (int) $cfg['per_page'] . '"></label>'
         . '<label>' . e(t('max_upload')) . '<input type="number" name="max_upload_mb" value="'
         . (int) $cfg['max_upload_mb'] . '"></label></div>'
+        . '<label class="check"><input type="checkbox" name="rewrite" value="1"'
+        . (!empty($cfg['rewrite']) ? ' checked' : '') . '> ' . e(t('rewrite_urls')) . '</label>'
         . '<button type="submit">' . e(t('save')) . '</button></form>';
     render_admin(t('settings'), $html);
 }

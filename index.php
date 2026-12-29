@@ -14,7 +14,7 @@ require __DIR__ . '/app/admin.php';
 require __DIR__ . '/app/backup.php';
 
 $route = trim($_GET['route'] ?? '', '/');
-if ($route === '' && !empty($_SERVER['PISTACHE_REWRITE'])) {
+if ($route === '' && rewrite_active()) {
     $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
     $route = trim(substr($path, strlen(base_url())), '/');
 }

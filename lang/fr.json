@@ -106,5 +106,6 @@
   "footer_hint": "HTML accepté. {year} = année en cours, {site} = titre du site. Laisser vide pour le pied de page par défaut.",
   "last_admin": "Impossible de retirer le dernier administrateur.",
   "editor_visual": "Visuel",
-  "summary": "Résumé (chapeau, affiché dans le flux)"
+  "summary": "Résumé (chapeau, affiché dans le flux)",
+  "rewrite_urls": "URLs propres (réécriture .htaccess active sur l'hébergeur)"
 }

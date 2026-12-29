@@ -45,7 +45,7 @@ function lang_switcher(): string
         // Sans reecriture, ?lang= seul perdrait route=... et renverrait
         // a l'accueil : on conserve la route courante.
         $href = '?lang=' . $l;
-        if (empty($_SERVER['PISTACHE_REWRITE']) && !empty($_GET['route'])) {
+        if (!rewrite_active() && !empty($_GET['route'])) {
             $href = '?route=' . urlencode($_GET['route']) . '&lang=' . $l;
         }
         $html .= '<a' . $active . ' href="' . e($href) . '">' . e(strtoupper($l)) . '</a> ';

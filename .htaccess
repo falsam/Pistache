@@ -9,5 +9,5 @@ RewriteCond %{REQUEST_FILENAME} -d
 RewriteRule ^ - [L]
 
 # Tout le reste passe par le contrôleur
-RewriteRule ^(.*)$ index.php?route=$1 [QSA,L,E=PISTACHE_REWRITE:1]
+RewriteRule ^(.*)$ index.php?route=$1 [QSA,L]
 </IfModule>

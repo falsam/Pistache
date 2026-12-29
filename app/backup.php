@@ -3,13 +3,26 @@ declare(strict_types=1);
 
 /*
  * Sauvegarde / restauration ZIP (administrateurs uniquement).
- * Périmètre strict : uploads/, data/, pages/, themes/.
- * Le code du blog (index.php, app/, assets/, lang/) n'est jamais touché.
+ * Périmètre strict : uploads/, data/, pages/, themes/ et les dossiers
+ * de personnalisation assets/js/, assets/css/, assets/image/.
+ * Le code du blog (index.php, app/, lang/, assets/*.js|css, vendor/)
+ * n'est jamais touché.
  */
 
 function backup_folders(): array
 {
-    return ['uploads', 'data', 'pages', 'themes'];
+    $folders = ['uploads', 'data', 'pages', 'themes'];
+    // Tous les sous-dossiers de personnalisation de assets/ (js, css,
+    // image, et tout dossier ajoute par l'utilisateur), sauf vendor/
+    // qui contient le code livre avec Pistache (Quill).
+    foreach (glob(ROOT . '/assets/*', GLOB_ONLYDIR) ?: [] as $dir) {
+        $name = basename($dir);
+        if ($name !== 'vendor') {
+            $folders[] = 'assets/' . $name;
+        }
+    }
+    sort($folders);
+    return $folders;
 }
 
 /** Extensions autorisées à la restauration, par dossier. */
@@ -34,6 +47,12 @@ function backup_allowed(string $folder, string $file): bool
         'themes' => in_array($ext, ['css', 'php', 'html', 'js', 'json', 'txt',
             'png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'avif', 'ico',
             'woff', 'woff2', 'ttf', 'otf'], true),
+        // Personnalisation : scripts, styles, images, sons des demos.
+        // Jamais de PHP.
+        str_starts_with($folder, 'assets/') && $folder !== 'assets/vendor' => in_array($ext,
+            ['js', 'css', 'json', 'txt', 'html', 'png', 'jpg', 'jpeg',
+             'gif', 'webp', 'svg', 'avif', 'ico', 'mp3', 'ogg', 'wav',
+             'woff', 'woff2', 'ttf', 'otf'], true),
         default => false,
     };
 }
@@ -194,7 +213,8 @@ function backup_restore(): void
             continue;
         }
         $parts = explode('/', trim($name, '/'));
-        $folder = $parts[0] ?? '';
+        $folder = ($parts[0] ?? '') === 'assets'
+            ? 'assets/' . ($parts[1] ?? '') : ($parts[0] ?? '');
         if (!in_array($folder, backup_folders(), true)
             || in_array('..', $parts, true)
             || str_starts_with($name, '/')
