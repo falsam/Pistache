@@ -54,9 +54,12 @@ php -S localhost:8000 router.php
   Une page PHP peut contenir du HTML, du PHP et du JavaScript libres —
   **réservée aux administrateurs**,
   car c'est du code exécuté par le serveur.
-- **Éditeur** : articles et pages statiques partagent la même barre de
-  boutons HTML (gras, italique, titre, lien, code, liste, citation),
-  qui entoure la sélection ou insère à la position du curseur.
+- **Éditeur** : les articles s'écrivent dans un éditeur visuel
+  (Quill, hébergé localement, sans CDN) ; une case « Quill » par
+  article permet de repasser en HTML brut pour un script ou un
+  tableau. Les pages statiques gardent la barre de boutons HTML
+  (gras, italique, titre, lien, code, liste, citation). Les médias
+  s'insèrent par le bouton « Insérer un média » de Pistache.
 - **Liens internes par slug** : `<a href="mon-article">` pointe vers
   l'article ou la page portant ce slug, avec ou sans réécriture d'URLs.
   Le slug doit être exact, sinon le lien reste tel quel.
@@ -106,6 +109,9 @@ uploads/           images/ videos/ audio/ documents/
 assets/            admin.css, admin.js, blog.css (règles structurelles, hors thèmes)
 assets/js/         vos scripts personnels, chargés automatiquement
 assets/css/        vos styles personnels, chargés automatiquement
+assets/vendor/     Quill, hébergé localement (éditeur visuel des articles)
+assets/image/      vos images de démonstration, noms exacts préservés
+                   (tout autre dossier assets/<nom> est accepté aussi)
 ```
 
 ## Sauvegarde et restauration
@@ -113,11 +119,18 @@ assets/css/        vos styles personnels, chargés automatiquement
 Dans l'administration, onglet **Sauvegarde** (administrateurs uniquement) :
 
 - **Créer** : télécharge un ZIP `pistache-backup-AAAAMMJJ-HHMMSS.zip`
-  contenant `uploads/`, `data/`, `pages/` et `themes/` (plus un
-  `backup.json` de description). Rien n'est conservé sur le serveur.
+  contenant `uploads/`, `data/`, `pages/`, `themes/` et tous vos
+  dossiers de personnalisation dans `assets/` (`assets/js/`,
+  `assets/css/`, `assets/image/`, et tout dossier que vous ajouterez,
+  par exemple `assets/sound/`), plus un `backup.json` de description.
+  Seul `assets/vendor/` (livré avec Pistache) est exclu. Rien n'est
+  conservé sur le serveur.
 - **Restaurer** : envoyez un tel ZIP. Chaque entrée est validée avant
-  tout changement : seuls les quatre dossiers sont acceptés, aucun
-  script dans `uploads/`, JSON uniquement dans `data/`. Un dossier
+  tout changement : seuls ces dossiers sont acceptés, aucun script
+  dans `uploads/` ni dans les dossiers `assets/`, JSON uniquement
+  dans `data/`. Les dossiers de personnalisation absents de
+  l'installation (par exemple sur une installation neuve) sont créés
+  à la restauration. Un dossier
   absent de l'archive laisse le dossier actuel intact. L'extraction se
   fait en zone temporaire puis les dossiers sont échangés, avec retour
   arrière si une étape échoue.
@@ -152,8 +165,9 @@ Voir `SECURITY.md` et le rapport `AUDIT-SECURITE.md`. En résumé :
 ## Contenu de départ
 
 Une installation neuve contient deux articles de bienvenue (« Bienvenue
-sur Pistache » et « Welcome to Pistache ») et une page « Qui suis-je ? »
-générique : des exemples à remplacer par votre contenu.
+sur Pistache » et « Welcome to Pistache ») et deux pages génériques,
+« Qui suis-je ? » (français) et « Who am I? » (anglais) : des exemples
+à remplacer par votre contenu.
 
 ## Licence
 
