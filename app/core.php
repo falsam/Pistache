@@ -494,8 +494,36 @@ function search_articles(string $query): array
     if (!$words) {
         return [];
     }
-    $results = [];
+    // Articles et pages statiques publiees : une page du flux
+    // (ex. presentation d'un projet) doit se retrouver a la
+    // recherche comme un article.
+    $items = [];
     foreach (published_articles() as $a) {
+        $a['url'] = 'article/' . $a['slug'];
+        $items[] = $a;
+    }
+    foreach (load_json('pages', []) as $p) {
+        // Une page ni dans le menu ni dans le flux est volontairement
+        // discrete : elle ne doit pas ressortir a la recherche.
+        if (($p['status'] ?? 'published') !== 'published'
+            || (empty($p['in_menu']) && empty($p['in_feed']))
+            || !in_array($p['lang'] ?? 'all', ['all', current_lang()], true)) {
+            continue;
+        }
+        $file = ROOT . '/pages/' . basename($p['file'] ?? '');
+        $raw = is_file($file) ? (string) file_get_contents($file) : '';
+        $raw = preg_replace('/<\?(?:php|=).*?\?>/s', ' ', $raw);
+        $items[] = [
+            'title' => $p['title'],
+            'url' => 'page/' . $p['slug'],
+            'content' => $raw,
+            'excerpt' => $p['excerpt'] ?? '',
+            'date' => $p['date'] ?? $p['updated_at'] ?? '',
+            'author_name' => '',
+        ];
+    }
+    $results = [];
+    foreach ($items as $a) {
         $haystack = fold(($a['title'] ?? '') . ' ' . ($a['excerpt'] ?? '') . ' ' . strip_tags($a['content'] ?? ''));
         $score = 0;
         foreach ($words as $w) {

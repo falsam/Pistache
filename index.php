@@ -53,16 +53,19 @@ switch ($seg[0] ?? '') {
 
     case 'search':
         $q = trim($_GET['q'] ?? '');
-        $results = $q === '' ? [] : search_articles($q);
+        if ($q === '') {
+            // Recherche vide (zone effacee) : retour a l'accueil,
+            // pas une page vide.
+            redirect('');
+        }
+        $results = search_articles($q);
         // Pas de second formulaire : celui de l'en-tete suffit, il garde
         // deja le mot cherche affiche.
         $html = '<h1>' . e(t('search')) . '</h1>';
-        if ($q !== '') {
-            $html .= '<p>' . count($results) . ' ' . e(t('results_for')) . ' « ' . e($q) . ' »</p>';
-            $html .= $results
-                ? implode('', array_map('article_card', $results))
-                : '<p>' . e(t('no_result')) . '</p>';
-        }
+        $html .= '<p>' . count($results) . ' ' . e(t('results_for')) . ' « ' . e($q) . ' »</p>';
+        $html .= $results
+            ? implode('', array_map('article_card', $results))
+            : '<p>' . e(t('no_result')) . '</p>';
         render(t('search'), $html);
         break;
 
